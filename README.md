@@ -37,8 +37,22 @@ pnpm install
 cp .env.example .env        # defina KONEXA_KEK: openssl rand -base64 32
 pnpm typecheck
 pnpm test
-pnpm dev                    # API em http://localhost:3000 (repositório em memória)
+pnpm dev                    # API em http://localhost:3000 (memória; com DATABASE_URL usa Postgres)
 ```
+
+### Postgres (opcional)
+
+```bash
+MIGRATION_DATABASE_URL=postgres://postgres:<senha>@localhost:5432/konexa pnpm --filter @konexa/api migrate
+psql "$MIGRATION_DATABASE_URL" -c "alter role konexa_app password '<senha-app>'"
+# .env: DATABASE_URL=postgres://konexa_app:<senha-app>@localhost:5432/konexa
+TEST_DATABASE_URL=postgres://postgres:<senha>@localhost:5432/postgres pnpm test   # inclui integração/RLS
+```
+
+A API conecta como `konexa_app` (sem BYPASSRLS; RLS forçada). O login por api key usa a função
+`auth_tenant_by_api_key` (SECURITY DEFINER); só o sha256 da chave é armazenado. pgvector é opcional
+na migration (sem a extensão, `memory_items.embedding` não é criada). Sem `TEST_DATABASE_URL` os
+testes de integração são pulados.
 
 Requer Node 22 e pnpm.
 
@@ -50,4 +64,4 @@ Requer Node 22 e pnpm.
 - `apps/api`: API Fastify (A2A)
 - `db/migrations`: SQL com RLS
 
-<!-- Licença: a definir (repositório privado). -->
+<!-- Licença: a definir (repositório público, sem LICENSE = todos os direitos reservados). -->

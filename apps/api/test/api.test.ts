@@ -4,7 +4,7 @@ import type { LLMProvider } from "@konexa/providers";
 import { buildApp } from "../src/app";
 import { InMemoryRepository } from "../src/repository";
 
-const fakeProvider = (id: "anthropic" | "openai"): LLMProvider => ({
+const fakeProvider = (id: LLMProvider["id"]): LLMProvider => ({
   id,
   complete: async () => ({ text: "resposta", inputTokens: 1000, outputTokens: 500 }),
   countCost: (_m, i, o) => (i * 3 + o * 15) / 1_000_000,
@@ -18,7 +18,7 @@ beforeEach(() => {
   app = buildApp({
     repo,
     kek: randomBytes(32),
-    providers: { anthropic: fakeProvider("anthropic"), openai: fakeProvider("openai") },
+    providers: { anthropic: fakeProvider("anthropic"), openai: fakeProvider("openai"), gemini: fakeProvider("gemini") },
   });
 });
 
@@ -183,5 +183,31 @@ describe("isolamento entre tenants", () => {
       payload: rpc("x"),
     });
     expect(r.json().error.code).toBe(-32002);
+  });
+});
+
+describe("custo desconhecido", () => {
+  it("grava costUsd null (não 0) quando o modelo não tem preço", async () => {
+    const r2 = new InMemoryRepository();
+    const unpriced: LLMProvider = { ...fakeProvider("anthropic"), countCost: () => null };
+    const app2 = buildApp({
+      repo: r2,
+      kek: randomBytes(32),
+      providers: { anthropic: unpriced, openai: fakeProvider("openai"), gemini: fakeProvider("gemini") },
+    });
+    const t = (await app2.inject({ method: "POST", url: "/tenants", payload: { name: "N" } })).json() as {
+      id: string;
+      apiKey: string;
+    };
+    const h = { "x-api-key": t.apiKey };
+    await app2.inject({ method: "POST", url: "/provider-keys", headers: h, payload: { provider: "anthropic", apiKey: "sk-ant-abcdef1234" } });
+    const ag = (
+      await app2.inject({ method: "POST", url: "/agents", headers: h, payload: { name: "Ag", provider: "anthropic", model: "x" } })
+    ).json() as { agent: { id: string } };
+    const run = await app2.inject({ method: "POST", url: `/a2a/${t.id}/${ag.agent.id}`, headers: h, payload: rpc("oi") });
+    expect(run.json().result.metadata.costUsd).toBeNull();
+    const costs = await r2.listCosts(t.id);
+    expect(costs).toHaveLength(1);
+    expect(costs[0]!.costUsd).toBeNull();
   });
 });

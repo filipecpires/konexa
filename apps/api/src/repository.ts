@@ -2,14 +2,22 @@ import { randomUUID } from "node:crypto";
 import type { Agent, CostRecord, ProviderId, Task, Tenant } from "@konexa/core";
 
 export interface TenantRecord extends Tenant {
+  /** sha256 (hex, 64 chars) da api key. A chave crua nunca é persistida. */
   apiKeyHash: string;
   /** DEK do tenant cifrada pela KEK (envelope). */
   wrappedDek: string;
 }
 
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+/** Garante que só hash sha256 (hex) chegue ao armazenamento (espelha o CHECK do Postgres). */
+export function assertApiKeyHash(hash: string): void {
+  if (!SHA256_HEX.test(hash)) throw new Error("apiKeyHash deve ser sha256 em hex (a chave crua nunca é armazenada)");
+}
+
 /**
  * Toda operação de dados é escopada por tenantId (espelha o RLS do Postgres).
- * A implementação Postgres deve executar `SET LOCAL app.tenant_id = ...` por transação.
+ * A implementação Postgres (repository.pg.ts) executa `set_config('app.tenant_id', ..., true)` por transação.
  */
 export interface Repository {
   createTenant(t: TenantRecord): Promise<void>;
@@ -32,6 +40,10 @@ export class InMemoryRepository implements Repository {
   private costs: CostRecord[] = [];
 
   async createTenant(t: TenantRecord) {
+    assertApiKeyHash(t.apiKeyHash);
+    if ([...this.tenants.values()].some((x) => x.apiKeyHash === t.apiKeyHash)) {
+      throw new Error("apiKeyHash duplicado");
+    }
     this.tenants.set(t.id, t);
   }
   async findTenantByApiKeyHash(hash: string) {

@@ -6,7 +6,7 @@
 - **Orquestrador**: recebe tarefas, controla estados (submitted, working, input-required, completed, failed, canceled), delegação e filas (Redis/BullMQ).
 - **Registro de agentes**: cadastro de agentes por tenant e geração do Agent Card A2A.
 - **Guardrails**: profundidade de delegação, orçamento de tokens e tratamento de saída de agente como dado.
-- **Adaptadores de provedores**: Claude e OpenAI (Gemini depois), via `fetch`, normalizando `{text, inputTokens, outputTokens}`.
+- **Adaptadores de provedores**: Claude, OpenAI e Gemini, via `fetch`, normalizando `{text, inputTokens, outputTokens}`.
 - **Memória compartilhada (servidor MCP)**: itens com embedding (pgvector), sempre escopados por tenant. Fase posterior.
 - **Observabilidade**: registro de custo por tarefa (`cost_records`), logs sem segredos, métricas.
 - **Persistência**: Postgres 16 + pgvector (Supabase, SP) com RLS.
@@ -24,6 +24,10 @@
 
 - Toda tabela tem `tenant_id` com RLS habilitada e forçada; policy usa `current_setting('app.tenant_id')`.
 - A aplicação define `SET LOCAL app.tenant_id` por transação e usa role sem `BYPASSRLS`.
+- A role de aplicação é `konexa_app` (sem `BYPASSRLS`, não dona das tabelas; `db/migrations/0002`). O `PostgresRepository` executa `set_config('app.tenant_id', $1, true)` em cada transação; sem isso, toda tabela retorna 0 linhas.
+- Login por api key: função `auth_tenant_by_api_key(key_hash)` (`SECURITY DEFINER`, `search_path` vazio), de propriedade da role `NOLOGIN` `konexa_auth`, que só lê `tenants(id, api_key_hash)`. Só o sha256 da api key é armazenado (CHECK no banco).
+- Tabelas novas não herdam privilégios: cada migration concede acesso a `konexa_app` e habilita/força RLS explicitamente.
+- `cost_records.cost_usd` NULL = custo desconhecido (modelo sem preço); nunca tratar como 0.
 - A camada `Repository` exige `tenantId` em toda operação, e há teste de vazamento entre tenants.
 
 ## Cofre BYOK

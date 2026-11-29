@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const MAX_DELEGATION_DEPTH = 3;
 
-export const ProviderIdSchema = z.enum(["anthropic", "openai"]);
+export const ProviderIdSchema = z.enum(["anthropic", "openai", "gemini"]);
 export type ProviderId = z.infer<typeof ProviderIdSchema>;
 
 export const TenantSchema = z.object({
@@ -81,7 +81,8 @@ export const CostRecordSchema = z.object({
   model: z.string(),
   inputTokens: z.number().int().nonnegative(),
   outputTokens: z.number().int().nonnegative(),
-  costUsd: z.number().nonnegative(),
+  /** Custo em USD; `null` = desconhecido (modelo sem preço configurado). Nunca converter para 0. */
+  costUsd: z.number().nonnegative().nullable(),
   createdAt: z.string().datetime(),
 });
 export type CostRecord = z.infer<typeof CostRecordSchema>;

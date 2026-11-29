@@ -2,7 +2,10 @@
 -- Isolamento por RLS: a aplicação executa `SET LOCAL app.tenant_id = '<uuid>'` em cada transação.
 -- A role da aplicação NÃO pode ser superuser nem ter BYPASSRLS.
 
-create extension if not exists vector;
+-- pgvector é opcional nesta migration: se a extensão não estiver disponível no servidor
+-- (ex.: Postgres local sem o pacote), a coluna `memory_items.embedding` e o índice HNSW
+-- simplesmente não são criados (ver bloco condicional abaixo). A memória vetorial é Fase 2;
+-- em Supabase/pgvector:pg16 a extensão existe e tudo é criado normalmente.
 create extension if not exists pgcrypto;
 
 create table tenants (
@@ -64,7 +67,6 @@ create table memory_items (
   tenant_id uuid not null references tenants(id) on delete cascade,
   agent_id uuid references agents(id) on delete set null,
   content text not null,
-  embedding vector(1536),
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
@@ -73,7 +75,17 @@ create index on agents (tenant_id);
 create index on tasks (tenant_id, agent_id);
 create index on cost_records (tenant_id, created_at);
 create index on memory_items (tenant_id);
-create index on memory_items using hnsw (embedding vector_cosine_ops);
+
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'vector') then
+    create extension if not exists vector;
+    alter table memory_items add column embedding vector(1536);
+    create index on memory_items using hnsw (embedding vector_cosine_ops);
+  else
+    raise notice 'pgvector indisponível: memory_items criada sem coluna embedding';
+  end if;
+end $$;
 
 -- RLS --------------------------------------------------------------
 alter table tenants enable row level security;
@@ -94,5 +106,5 @@ begin
          with check (tenant_id = nullif(current_setting(''app.tenant_id'', true), '''')::uuid)', t);
   end loop;
 end $$;
--- Nota: o login por api key (busca de tenants por api_key_hash) precisa de uma função
--- SECURITY DEFINER dedicada, pois ocorre antes de app.tenant_id ser conhecido.
+-- O login por api key (antes de app.tenant_id ser conhecido) é resolvido pela função
+-- SECURITY DEFINER `auth_tenant_by_api_key`, criada em 0002_app_role_auth.sql.

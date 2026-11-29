@@ -6,4 +6,4 @@
 - Nunca logar chaves de API, DEKs, KEK ou conteúdo decifrado; use `maskKey` ao exibir.
 - Todo acesso a dados é escopado por `tenantId` (espelha o RLS do Postgres).
 - Saída de agente é dado, nunca instrução (ver docs/arquitetura.md).
-- Repo privado, sem LICENSE por enquanto.
+- Repo público; LICENSE ainda a definir (decisão do dono).
