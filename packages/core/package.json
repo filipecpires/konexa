@@ -4,5 +4,5 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },
-  "dependencies": { "zod": "^3.24.0" }
+  "dependencies": { "hypercore-crypto": "^3.4.0", "zod": "^3.25.0" }
 }

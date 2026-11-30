@@ -4,17 +4,19 @@
   "version": "0.0.0",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=22.18" },
   "scripts": {
-    "build": "tsc --noEmit -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "tsc --noEmit -p tsconfig.json --noUnusedLocals --noUnusedParameters",
     "test": "vitest run",
-    "dev": "pnpm --filter @konexa/api dev"
+    "konexa": "node apps/cli/src/main.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "typescript": "^5.7.0",
+    "typescript": "^5.9.0",
     "vitest": "^3.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["sodium-native", "udx-native", "esbuild"]
   }
 }

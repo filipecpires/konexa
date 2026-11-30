@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "_aviso_termos": "Termos dos provedores: ver README, seção 'Termos de uso dos provedores'. Use chave de API ou plano Team/Enterprise para mode autonomous atendendo terceiros.",
+  "node": {
+    "name": "Montadora Exemplo Ltda",
+    "description": "Agente de orçamentos e documentação técnica",
+    "skills": [
+      { "id": "general", "name": "Geral", "description": "Tarefa livre", "tags": [] },
+      { "id": "orcamento", "name": "Orçamento", "description": "Estimativa de custos de mão de obra", "tags": ["custos"] }
+    ]
+  },
+  "network": {
+    "bootstrap": [],
+    "relays": []
+  },
+  "defaults": {
+    "mode": "inbox",
+    "timeoutMs": 300000,
+    "limits": {
+      "maxInteractionsPerHour": 20,
+      "maxInteractionsPerDay": 100,
+      "maxDepth": 1,
+      "allowedSkills": ["*"],
+      "expiresAt": null
+    }
+  },
+  "peers": {
+    "1ccd32ab7e09d7495437a6138693f07d5b4479ab7bd5e6ee94e3069fa1a0a835": {
+      "name": "Parceiro Autônomo",
+      "mode": "autonomous",
+      "command": ["claude", "-p"],
+      "timeoutMs": 600000,
+      "limits": {
+        "maxInteractionsPerHour": 10,
+        "maxInteractionsPerDay": 40,
+        "maxDepth": 0,
+        "allowedSkills": ["orcamento"],
+        "expiresAt": "2027-06-30T23:59:59.000Z"
+      }
+    },
+    "88aecdb065be7a3f820c3c27405f913f39aacbe4039bc7c661d2223b2bf32b22": {
+      "name": "Parceiro Caixa de Entrada",
+      "mode": "inbox",
+      "limits": {
+        "maxInteractionsPerHour": 5,
+        "maxInteractionsPerDay": 20,
+        "maxDepth": 1,
+        "allowedSkills": ["*"],
+        "expiresAt": null
+      }
+    }
+  }
+}

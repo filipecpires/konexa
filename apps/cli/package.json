@@ -1,0 +1,12 @@
+{
+  "name": "@konexa/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": { "konexa": "./src/main.ts" },
+  "dependencies": {
+    "@konexa/core": "workspace:*",
+    "@konexa/mcp": "workspace:*",
+    "@konexa/node": "workspace:*"
+  }
+}
